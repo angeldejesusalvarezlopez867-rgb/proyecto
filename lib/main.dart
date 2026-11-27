@@ -1,0 +1,156 @@
+import 'package:flutter/material.dart';
+import 'package:mercadita_4b/estilo.dart';
+import 'package:mercadita_4b/modelo/categoria.dart';
+import 'package:mercadita_4b/modelo/sesion.dart';
+import 'package:mercadita_4b/vista/appbar.dart';
+import 'package:mercadita_4b/vista/view_acerca_de.dart';
+import 'package:mercadita_4b/vista/view_categoria.dart';
+import 'package:mercadita_4b/vista/view_login.dart';
+import 'package:mercadita_4b/vista/view_productores.dart';
+
+void main() {
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'La Mercadita',
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const MyHomePage(title: 'La Mercadita'),
+        '/acerca': (context) => const ViewAcercaDe(),
+        '/login': (context) => const ViewLogin(),
+      },
+    );
+  }
+}
+
+class MyHomePage extends StatefulWidget {
+  const MyHomePage({super.key, required this.title});
+
+  final String title;
+
+  @override
+  State<MyHomePage> createState() => _MyHomePageState();
+}
+
+class _MyHomePageState extends State<MyHomePage> {
+  List<Categoria> get _categorias {
+    if (Sesion.esProductor) {
+      return [
+        Categoria(id: 1, nombre: "Productos", color: 0xFFF2AE2E),
+        Categoria(id: 2, nombre: "Productor", color: 0xFFF2AE2E),
+        Categoria(id: 3, nombre: "Categorías", color: 0xFFF2AE2E),
+      ];
+    }
+    return Categoria.all();
+  }
+
+  List<Widget> _construirVistas(List<Categoria> lista) {
+    if (Sesion.esProductor) {
+      return [
+        ViewCategoria(c: Categoria(id: 1, nombre: "Productos", color: 0xFFF2AE2E)),
+        const ViewProductores(),
+        ViewCategoria(c: Categoria(id: 3, nombre: "Categorías", color: 0xFFF2AE2E)),
+      ];
+    }
+    return lista.map((c) => ViewCategoria(c: c)).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final lista = _categorias;
+
+    return DefaultTabController(
+      key: ValueKey(Sesion.esProductor),
+      length: lista.length,
+      child: Scaffold(
+        backgroundColor: Estilo.colorMarronRojizo,
+        appBar: appbar(context, widget.title),
+        drawer: _drawer(),
+        body: TabBarView(
+          children: _construirVistas(lista),
+        ),
+        bottomNavigationBar: TabBar(
+          isScrollable: !Sesion.esProductor,
+          tabAlignment: Sesion.esProductor
+              ? TabAlignment.fill
+              : TabAlignment.start,
+          indicatorColor: Estilo.colorAmarilloMostaza,
+          indicatorSize: TabBarIndicatorSize.label,
+          indicatorPadding: const EdgeInsets.symmetric(horizontal: 4.0),
+          dividerColor: Colors.transparent,
+          tabs: lista
+              .map(
+                (c) => Tab(
+                  child: Text(
+                    c.nombre,
+                    style: TextStyle(
+                      color: Color(c.color),
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+      ),
+    );
+  }
+
+  Drawer _drawer() {
+    return Drawer(
+      backgroundColor: Estilo.colorBlancoSuave,
+      child: Column(
+        children: [
+          DrawerHeader(
+            child: ListTile(
+              leading: SizedBox(
+                width: 40,
+                height: 40,
+                child: Image.asset('assets/icon.png', fit: BoxFit.contain),
+              ),
+              title: Text(
+                Sesion.esProductor
+                    ? "Productor: ${Sesion.usuarioActual}"
+                    : "Visualizador",
+                style: Estilo.textoNormal.copyWith(
+                  color: Estilo.colorMarronRojizo,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.info),
+            title: const Text('Acerca de'),
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.pushNamed(context, '/acerca');
+            },
+          ),
+          ListTile(
+            leading: Icon(Sesion.esProductor ? Icons.logout : Icons.person),
+            title: Text(
+              Sesion.esProductor ? 'Cerrar sesión' : 'Login productor',
+            ),
+            onTap: () async {
+              Navigator.pop(context);
+              if (Sesion.esProductor) {
+                setState(() => Sesion.cerrarSesion());
+              } else {
+                await Navigator.pushNamed(context, '/login');
+                setState(() {});
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
